@@ -1,0 +1,67 @@
+@startuml
+title Co-working reservation domain (DDD)
+
+class User {
+  +id: Id
+  +name: string
+}
+
+class Resource {
+  +id: Id
+  +kind: ResourceKind
+  +name: string
+  +baseCreditsPerHour: number
+}
+
+class Reservation {
+  +id: Id
+  +userId: Id
+  +resourceIds: Id[*]
+  +timeRange: TimeRange
+  +status: ReservationStatus
+  +debitedCredits: Credits
+  +createdAt: Date
+  +cancelledAt: Date?
+}
+
+class Credits {
+  +value: int
+}
+
+class TimeRange {
+  +start: Date
+  +end: Date
+}
+
+interface PricingPolicy {
+  +price(resources: Resource[*], timeRange: TimeRange): Credits
+}
+
+class PeakHoursPricingPolicy
+PricingPolicy <|.. PeakHoursPricingPolicy
+
+interface RefundRuleHandler {
+  +setNext(next: RefundRuleHandler): RefundRuleHandler
+  +handle(now: Date, booking: TimeRange): RefundDecision
+}
+
+class RefundMoreThan48hHandler
+class RefundBetween24hAnd48hHandler
+class RefundLessThan24hHandler
+
+RefundRuleHandler <|.. RefundMoreThan48hHandler
+RefundRuleHandler <|.. RefundBetween24hAnd48hHandler
+RefundRuleHandler <|.. RefundLessThan24hHandler
+
+User "1" -- "0..*" Reservation
+Resource "1" -- "0..*" Reservation
+Reservation o-- TimeRange
+Reservation o-- Credits
+
+note right of Reservation
+Rule: PROJECTOR requires a ROOM
+for the same time range.
+end note
+
+@enduml
+
